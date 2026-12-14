@@ -1,0 +1,17 @@
+{
+  "name": "son-hai-nguyen-gioi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sơn Hải Nguyên Giới — Primordial World Before Civilization (Real-time WebGL2 Engine)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 4173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}
