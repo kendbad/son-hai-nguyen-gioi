@@ -194,15 +194,24 @@ function bootstrap(): void {
 
   let paused = false;
   let firstFrameDone = false;
+  let prevRafTime: number | null = null;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) prevRafTime = null;
+  });
 
   const loop = (now: number) => {
     const dt = (now - lastFrameTime) * 0.001;
     lastFrameTime = now;
 
     if (paused) {
+      prevRafTime = null;
       requestAnimationFrame(loop);
       return;
     }
+
+    const frameIntervalMs = prevRafTime !== null ? now - prevRafTime : undefined;
+    prevRafTime = now;
 
     if (fixedTimeSec !== null) {
       simTime = fixedTimeSec;
@@ -229,6 +238,7 @@ function bootstrap(): void {
       },
       simTime,
       canvas,
+      frameIntervalMs,
     );
 
     const glErr = renderer.gl.getError();

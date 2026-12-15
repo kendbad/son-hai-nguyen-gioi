@@ -239,6 +239,7 @@ export class WorldRenderer {
     cam: CameraState,
     timeSec: number,
     canvas: HTMLCanvasElement,
+    frameIntervalMs?: number,
   ): void {
     const t0 = performance.now();
     const gl = this.gl;
@@ -448,6 +449,6 @@ export class WorldRenderer {
     this.profiler.recordDraw(2);
     gl.bindVertexArray(null);
 
-    this.profiler.endFrame(performance.now() - t0);
+    this.profiler.endFrame(performance.now() - t0, frameIntervalMs);
   }
 }

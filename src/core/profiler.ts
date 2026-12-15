@@ -52,6 +52,7 @@ export const QUALITY_PRESETS: QualityPreset[] = [
 export interface FrameTelemetry {
   fps: number;
   frameMs: number;
+  cpuMs: number;
   p95Ms: number;
   drawCalls: number;
   triangles: number;
@@ -68,6 +69,10 @@ export class Profiler {
   private readonly history = new Float32Array(60);
   private index = 0;
   private count = 0;
+
+  private readonly cpuHistory = new Float32Array(60);
+  private cpuIndex = 0;
+  private cpuCount = 0;
 
   public drawCalls = 0;
   public triangles = 0;
@@ -90,18 +95,40 @@ export class Profiler {
     this.triangles += triangleCount;
   }
 
-  public endFrame(frameDurationMs: number): void {
-    this.history[this.index] = frameDurationMs;
-    this.index = (this.index + 1) % this.history.length;
-    if (this.count < this.history.length) this.count += 1;
+  public endFrame(cpuSubmitMs: number, frameIntervalMs?: number): void {
+    if (Number.isFinite(cpuSubmitMs) && cpuSubmitMs >= 0) {
+      this.cpuHistory[this.cpuIndex] = cpuSubmitMs;
+      this.cpuIndex = (this.cpuIndex + 1) % this.cpuHistory.length;
+      if (this.cpuCount < this.cpuHistory.length) this.cpuCount += 1;
+    }
+
+    // Record real display frame-to-frame interval (ignore tab-switch/pause spikes > 1000ms or bogus < 1ms)
+    if (
+      frameIntervalMs !== undefined &&
+      Number.isFinite(frameIntervalMs) &&
+      frameIntervalMs >= 1.0 &&
+      frameIntervalMs <= 1000.0
+    ) {
+      this.history[this.index] = frameIntervalMs;
+      this.index = (this.index + 1) % this.history.length;
+      if (this.count < this.history.length) this.count += 1;
+    }
+
     this.frameNumber += 1;
   }
 
   public snapshot(): FrameTelemetry {
+    let cpuSum = 0;
+    for (let i = 0; i < this.cpuCount; i++) {
+      cpuSum += this.cpuHistory[i];
+    }
+    const cpuAvg = this.cpuCount > 0 ? cpuSum / this.cpuCount : 0;
+
     if (this.count === 0) {
       return {
         fps: 0,
         frameMs: 0,
+        cpuMs: cpuAvg,
         p95Ms: 0,
         drawCalls: this.drawCalls,
         triangles: this.triangles,
@@ -126,8 +153,9 @@ export class Profiler {
     const avg = sum / this.count;
     const p95 = vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.95))];
     return {
-      fps: avg > 0.01 ? 1000 / avg : 0,
+      fps: avg >= 1.0 ? 1000 / avg : 0,
       frameMs: avg,
+      cpuMs: cpuAvg,
       p95Ms: p95,
       drawCalls: this.drawCalls,
       triangles: this.triangles,
